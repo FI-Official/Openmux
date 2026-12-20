@@ -307,7 +307,7 @@ Open a new Termux session afterwards to see the normal screen.
 ## Build from source
 
 ```sh
-git clone https://github.com/YOUR_USERNAME/openmux.git
+git clone https://github.com/FI-Official/Openmux.git
 cd openmux
 go mod tidy
 go build -trimpath -ldflags "-s -w" -o openmux ./cmd/openmux
