@@ -64,7 +64,7 @@ Versi **1.0.0_STABLE** · Bahasa: English, Bahasa Indonesia, 中文 · [Read in 
 ```sh
 pkg update
 pkg install git
-git clone https://github.com/USERNAME_ANDA/openmux.git
+git clone https://github.com/FI-Official/Openmux.git
 cd openmux
 ./install.sh
 ```
@@ -311,7 +311,7 @@ Setelah itu buka sesi Termux baru untuk melihat layar biasa.
 ## Build dari source
 
 ```sh
-git clone https://github.com/USERNAME_ANDA/openmux.git
+git clone https://github.com/FI-Official/Openmux.git
 cd openmux
 go mod tidy
 go build -trimpath -ldflags "-s -w" -o openmux ./cmd/openmux
