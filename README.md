@@ -62,7 +62,7 @@ Version **1.0.0_STABLE** · Languages: English, Bahasa Indonesia, 中文 · 🇮
 ```sh
 pkg update
 pkg install git
-git clone https://github.com/YOUR_USERNAME/openmux.git
+git clone https://github.com/FI-Official/Openmux.git
 cd openmux
 ./install.sh
 ```
