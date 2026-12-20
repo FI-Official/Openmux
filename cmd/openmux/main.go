@@ -48,7 +48,7 @@ var (
 
 	// behaviour switches mirrored from Config by applyTheme
 	lineLimit  = 2000
-	wrapOutput = true
+	wrapMode   = "chars"
 	saveHist   = true
 	loginFlag  = "-lc"
 )
@@ -91,7 +91,7 @@ func applyTheme(c Config) {
 	}
 	lang = c.Language
 	lineLimit = max(100, c.MaxLines)
-	wrapOutput = c.Wrap
+	wrapMode = c.WrapMode
 	saveHist = c.SaveHistory
 	loginFlag = "-c"
 	if c.LoginShell {
@@ -248,9 +248,6 @@ type model struct {
 	keyNote    string
 	keyTarget  string
 	gh         *ghState
-	badgeX0    int
-	badgeX1    int
-	badgeY     int
 	templates  []Template
 	tplSel     int
 	tplMode    int
@@ -319,19 +316,16 @@ func main() {
 	// Everything started from here inherits this, so a shell opened inside
 	// OpenMux never starts another OpenMux (see "openmux --autostart").
 	_ = os.Setenv("OPENMUX_ACTIVE", "1")
-	// Mouse reporting is off by default: on Android, Termux needs to receive
-	// touch gestures itself so tapping summons the soft keyboard and pinch
-	// gestures change the font size. It can be enabled in settings to make the
-	// GitHub badge tappable.
+	// Mouse reporting is never enabled: on Android, Termux must receive touch
+	// gestures itself so tapping the screen shows the soft keyboard and pinch
+	// changes the font size. With mouse reporting on, taps go to the program
+	// instead and the keyboard stops appearing.
 	m := initialModel()
 	// OpenMux handles SIGINT itself (by ignoring it): a Ctrl+C typed inside an
 	// interactive program such as `pkg upgrade` must only reach that program,
 	// never close OpenMux. Handled (not ignored) signals are reset to the
 	// default in child processes, so those programs stay interruptible.
 	opts := []tea.ProgramOption{tea.WithAltScreen(), tea.WithoutSignalHandler()}
-	if m.cfg.Mouse {
-		opts = append(opts, tea.WithMouseCellMotion())
-	}
 	program = tea.NewProgram(m, opts...)
 	sigc := make(chan os.Signal, 8)
 	signal.Notify(sigc, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -379,7 +373,7 @@ func initialModel() *model {
 	}
 	h := loadHistory()
 	go availableCommands() // warm the PATH index in the background
-	return &model{cwd: cwd, history: h, historyPos: len(h), cfg: cfg, templates: loadTemplates(), gh: &ghState{auth: loadGhAuth()}, badgeY: -1}
+	return &model{cwd: cwd, history: h, historyPos: len(h), cfg: cfg, templates: loadTemplates(), gh: &ghState{auth: loadGhAuth()}}
 }
 
 func (m model) Init() tea.Cmd { return tea.Batch(clockTick(), gitStatusCmd(m.cwd)) }
@@ -446,20 +440,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case ghResultMsg:
 		return m.ghOnResult(msg)
-	case tea.MouseMsg:
-		if m.screen != screenMain {
-			return m, nil
-		}
-		switch {
-		case msg.Button == tea.MouseButtonWheelUp:
-			m.scroll += 3
-		case msg.Button == tea.MouseButtonWheelDown:
-			m.scroll = max(0, m.scroll-3)
-		case msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft &&
-			m.badgeY >= 0 && msg.Y == m.badgeY && msg.X >= m.badgeX0 && msg.X < m.badgeX1:
-			return m, m.openGitHub()
-		}
-		return m, nil
 	case tea.KeyMsg:
 		return m.handleKey(msg)
 	}
@@ -1982,10 +1962,7 @@ func renderIconLine(l outputLine, w int) []string {
 	glyph, rest := l.text[2:end], l.text[end+1:]
 	gw := max(1, lipgloss.Width(glyph))
 	textW := max(4, w-gw-1)
-	parts := []string{truncate(rest, textW)}
-	if wrapOutput {
-		parts = wrapRunes(rest, textW)
-	}
+	parts := wrapText(rest, textW)
 	st := styleFor(l.kind)
 	icon := iconStyle(l.text[1])
 	rows := make([]string, len(parts))
@@ -2024,10 +2001,7 @@ func renderLine(l outputLine, w int) []string {
 		return rows
 	}
 	st := styleFor(l.kind)
-	parts := []string{truncate(l.text, w)}
-	if wrapOutput {
-		parts = wrapRunes(l.text, w)
-	}
+	parts := wrapText(l.text, w)
 	rows := make([]string, len(parts))
 	for i, p := range parts {
 		rows[i] = gutMid + st.Render(p)
@@ -2302,7 +2276,6 @@ func (m *model) View() string {
 	pad := strings.Repeat(" ", left)
 	now := time.Now()
 	headerMode := m.cfg.Header
-	m.badgeY = -1
 	if m.height < 18 && headerMode == "full" {
 		headerMode = "compact"
 	}
@@ -2337,9 +2310,6 @@ func (m *model) View() string {
 		if clock != "" {
 			right = clock + "  " + badge
 		}
-		m.badgeY = len(head)
-		m.badgeX1 = left + cw
-		m.badgeX0 = m.badgeX1 - lipgloss.Width(badge)
 		head = append(head,
 			pad+spread(brand, right, cw),
 			pad+pathRow,
@@ -2528,7 +2498,7 @@ type Config struct {
 	Gutter    bool `json:"gutter"`
 	ShowTimes bool `json:"show_times"`
 	ShowExit  bool `json:"show_exit"`
-	Wrap      bool `json:"wrap"`
+	WrapMode  string `json:"wrap_mode"`
 
 	Header     string `json:"header"`
 	ShowClock  bool   `json:"show_clock"`
@@ -2562,7 +2532,6 @@ type Config struct {
 	FileIcons   string `json:"file_icons"`
 	TemplatesKey string `json:"templates_key"`
 	GithubKey    string `json:"github_key"`
-	Mouse        bool   `json:"mouse"`
 }
 
 type theme struct{ name, bg, accent, text, ok, warn, bad string }
@@ -2585,7 +2554,7 @@ var bannerPresets = []struct{ name, text string }{
 
 func defaultConfig() Config {
 	c := Config{
-		Gutter: true, ShowTimes: true, ShowExit: true, Wrap: true,
+		Gutter: true, ShowTimes: true, ShowExit: true, WrapMode: "chars",
 		Header: "full", ShowClock: true, ShowStatus: true, ShowHints: true,
 		BannerOn: true, BannerAlign: "left",
 		Prompt: "❯", Placeholder: "type a command…", BorderStyle: "heavy", InputRows: 5, Suggest: "all", Arrows: "history",
@@ -2639,6 +2608,7 @@ func sanitizeConfig(c Config) Config {
 	c.OutputMode = oneOf(c.OutputMode, d.OutputMode, "stack", "replace")
 	c.Arrows = oneOf(c.Arrows, d.Arrows, "history", "scroll")
 	c.Suggest = oneOf(c.Suggest, d.Suggest, "all", "history", "off")
+	c.WrapMode = oneOf(c.WrapMode, d.WrapMode, "chars", "words", "off")
 	c.Language = oneOf(c.Language, d.Language, "en", "id", "zh")
 	if c.FileIcons == "emoji" || c.FileIcons == "simple" {
 		c.FileIcons = "symbols" // older versions used emoji
@@ -2977,7 +2947,6 @@ func buildSettings() []setGroup {
 			boolItem("gutter", "Output side bar", "Draw a thin bar beside command output.", func(c *Config) *bool { return &c.Gutter }),
 			boolItem("show_times", "Time and duration", "Show when a command ran and how long it took.", func(c *Config) *bool { return &c.ShowTimes }),
 			boolItem("show_exit", "Exit code line", "Show the exit code under failed commands.", func(c *Config) *bool { return &c.ShowExit }),
-			boolItem("wrap", "Wrap long lines", "off cuts long lines with an ellipsis instead of wrapping.", func(c *Config) *bool { return &c.Wrap }),
 		}},
 		{"Input & Keys", "prompt, history, shortcuts", []setItem{
 			enumItem("arrows", "Up / Down keys", "history recalls commands, scroll scrolls the output. Switch any time with Ctrl+T. PgUp/PgDn always scroll.", []string{"history", "scroll"}, func(c *Config) *string { return &c.Arrows }),
@@ -3013,10 +2982,10 @@ func buildSettings() []setGroup {
 					}
 					return c.GithubKey
 				}},
-			boolItem("mouse", "Tap the GitHub badge", "Lets you tap the GitHub badge in the header. While on, Termux sends taps to OpenMux, so tapping no longer opens the keyboard. Restart OpenMux to apply.", func(c *Config) *bool { return &c.Mouse }),
 			numItem("input_rows", "Max input rows", "How tall the input may grow for long commands.", "rows", []int{2, 3, 5, 8}, func(c *Config) *int { return &c.InputRows }),
 		}},
 		{"Output & Shell", "limits, timeout, notifications", []setItem{
+			enumItem("wrap_mode", "Wrap long lines", "words breaks lines at spaces, chars breaks at the screen edge, off cuts long lines with an ellipsis.", []string{"chars", "words", "off"}, func(c *Config) *string { return &c.WrapMode }),
 			enumItem("output_mode", "Command output", "stack keeps earlier results. replace clears the screen before every command and shows only the new one.", []string{"stack", "replace"}, func(c *Config) *string { return &c.OutputMode }),
 			numItem("max_entries", "Results kept", "How many command results stay on screen (stack mode).", "", []int{1, 5, 10, 30, 60}, func(c *Config) *int { return &c.MaxEntries }),
 			numItem("max_lines", "Lines per result", "Older lines are dropped beyond this.", "lines", []int{200, 500, 2000, 5000}, func(c *Config) *int { return &c.MaxLines }),
@@ -3862,4 +3831,67 @@ func (m *model) ghBadge() string {
 		mark = st.Render("\uf09b")
 	}
 	return mark + " " + st.Render("GitHub")
+}
+
+// wrapText lays a line of output out in rows of at most w cells, following
+// the "Wrap long lines" setting.
+func wrapText(s string, w int) []string {
+	switch wrapMode {
+	case "off":
+		return []string{truncate(s, w)}
+	case "words":
+		return wrapWords(s, w)
+	}
+	return wrapRunes(s, w)
+}
+
+// wrapWords breaks at spaces when it can and falls back to breaking inside a
+// word that is longer than the row.
+func wrapWords(s string, width int) []string {
+	if width < 1 {
+		width = 1
+	}
+	if lipgloss.Width(s) <= width {
+		return []string{s}
+	}
+	var lines []string
+	r := []rune(s)
+	for len(r) > 0 {
+		used, fit := 0, 0
+		for fit < len(r) {
+			rw := runeW(r[fit])
+			if used+rw > width {
+				break
+			}
+			used += rw
+			fit++
+		}
+		if fit >= len(r) {
+			lines = append(lines, string(r))
+			break
+		}
+		if fit == 0 {
+			fit = 1
+		}
+		lead := 0
+		for lead < len(r) && r[lead] == ' ' {
+			lead++
+		}
+		cut := fit
+		for j := fit; j > lead; j-- {
+			if r[j] == ' ' {
+				cut = j
+				break
+			}
+		}
+		lines = append(lines, strings.TrimRight(string(r[:cut]), " "))
+		r = r[cut:]
+		for len(r) > 0 && r[0] == ' ' {
+			r = r[1:]
+		}
+	}
+	if len(lines) == 0 {
+		lines = []string{""}
+	}
+	return lines
 }

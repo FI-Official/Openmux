@@ -64,7 +64,7 @@ Versi **1.0.0_STABLE** · Bahasa: English, Bahasa Indonesia, 中文 · [Read in 
 ```sh
 pkg update
 pkg install git
-git clone https://github.com/FI-Official/Openmux.git
+git clone https://github.com/USERNAME_ANDA/openmux.git
 cd openmux
 ./install.sh
 ```
@@ -186,9 +186,9 @@ Buka pengaturan dengan **Ctrl+O** atau `settings`. Pilih bagian dengan ↑/↓ d
 | --- | --- |
 | **Appearance** | Bahasa antarmuka, tema (midnight, graphite, forest, rose, daylight), dan warna apa pun lewat kode hex: latar, aksen, teks, sukses, peringatan, error. |
 | **Banner** | Tampil/sembunyi, **editor banner** layar penuh dengan pratinjau langsung (tempel seni ASCII, atau awali teks dengan `@/path/ke/file.txt` untuk memuat file), preset, perataan, warna. |
-| **Layout** | Gaya ikon file (`symbols`, `nerd`, `off`), gaya header, jam, bilah status, petunjuk tombol, bar samping output, waktu dan durasi, baris kode keluar, pembungkusan baris. |
-| **Input & Keys** | Mode `↑`/`↓`, simbol prompt, teks placeholder, saran, gaya dan warna border, pintasan sendiri untuk pengaturan, template, dan GitHub, opsi "ketuk lencana GitHub", tinggi input. |
-| **Output & Shell** | Output `stack` atau `replace` (replace membersihkan layar sebelum setiap perintah), jumlah hasil dan baris yang disimpan, login shell, timeout perintah, "notifikasi saat selesai", simpan riwayat, direktori awal. |
+| **Layout** | Gaya ikon file (`symbols`, `nerd`, `off`), gaya header, jam, bilah status, petunjuk tombol, bar samping output, waktu dan durasi, baris kode keluar. |
+| **Input & Keys** | Mode `↑`/`↓`, simbol prompt, teks placeholder, saran, gaya dan warna border, pintasan sendiri untuk pengaturan, template, dan GitHub, tinggi input. |
+| **Output & Shell** | Output `stack` atau `replace` (replace membersihkan layar sebelum setiap perintah), **pembungkus baris panjang** (`chars`, `words`, atau `off`), jumlah hasil dan baris yang disimpan, login shell, timeout perintah, "notifikasi saat selesai", simpan riwayat, direktori awal. |
 | **About & Reset** | Versi, lokasi file, reset semua ke default (tekan Enter dua kali). |
 
 Warna berupa kode hex biasa seperti `#8fa8ff`. Abu-abu yang lebih lembut dan garis pemisah diturunkan otomatis dari
@@ -198,9 +198,7 @@ memakai latar terminal Anda sendiri.
 ## Panduan GitHub untuk pemula
 
 Buka panel dengan `github` atau **Ctrl+Alt+G**. Logo **GitHub** di pojok kanan atas header menampilkan titik hijau
-saat Anda terhubung. (Opsional: aktifkan *Settings → Input & Keys → Tap the GitHub badge* agar panel bisa dibuka dengan
-mengetuk logo. Selama opsi itu aktif, Termux mengirim ketukan ke OpenMux sehingga mengetuk tidak lagi membuka
-keyboard.)
+saat Anda terhubung.
 
 ### Hubungkan akun (sekali saja)
 
@@ -311,7 +309,7 @@ Setelah itu buka sesi Termux baru untuk melihat layar biasa.
 ## Build dari source
 
 ```sh
-git clone https://github.com/FI-Official/Openmux.git
+git clone https://github.com/USERNAME_ANDA/openmux.git
 cd openmux
 go mod tidy
 go build -trimpath -ldflags "-s -w" -o openmux ./cmd/openmux

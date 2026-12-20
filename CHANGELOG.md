@@ -16,3 +16,5 @@ First public release.
 - `exit` now ends the Termux session cleanly when OpenMux is the home screen; a crash falls back to the normal shell.
 - Commands that are still running are stopped when OpenMux quits.
 - Pressing `0` no longer opens settings.
+- Removed the optional mouse mode: it made Termux stop showing the keyboard when tapping the screen.
+- New setting "Wrap long lines": `chars`, `words` or `off` (Settings → Output & Shell).

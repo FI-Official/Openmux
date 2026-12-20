@@ -62,7 +62,7 @@ Version **1.0.0_STABLE** · Languages: English, Bahasa Indonesia, 中文 · 🇮
 ```sh
 pkg update
 pkg install git
-git clone https://github.com/FI-Official/Openmux.git
+git clone https://github.com/YOUR_USERNAME/openmux.git
 cd openmux
 ./install.sh
 ```
@@ -184,9 +184,9 @@ Enter), go back with **Esc**. Everything is saved automatically and applies imme
 | --- | --- |
 | **Appearance** | Interface language, theme (midnight, graphite, forest, rose, daylight) and any colour by hex code: background, accent, text, success, warning, error. |
 | **Banner** | Show or hide, a full-screen **banner editor** with live preview (paste ASCII art, or start the text with `@/path/to/file.txt` to load a file), presets, alignment, colour. |
-| **Layout** | File icon style (`symbols`, `nerd`, `off`), header style, clock, status bar, key hints, output side bar, time and duration, exit-code line, line wrapping. |
-| **Input & Keys** | `↑`/`↓` mode, prompt symbol, placeholder text, suggestions, border style and colour, custom shortcuts for settings, templates and GitHub, optional "tap the GitHub badge", input height. |
-| **Output & Shell** | `stack` or `replace` output (replace clears the screen before every command), results and lines kept, login shell, command timeout, "notify when done", save history, start directory. |
+| **Layout** | File icon style (`symbols`, `nerd`, `off`), header style, clock, status bar, key hints, output side bar, time and duration, exit-code line. |
+| **Input & Keys** | `↑`/`↓` mode, prompt symbol, placeholder text, suggestions, border style and colour, custom shortcuts for settings, templates and GitHub, input height. |
+| **Output & Shell** | `stack` or `replace` output (replace clears the screen before every command), **wrap long lines** (`chars`, `words` or `off`), results and lines kept, login shell, command timeout, "notify when done", save history, start directory. |
 | **About & Reset** | Version, file locations, reset everything to defaults (press Enter twice). |
 
 Colours are plain hex codes such as `#8fa8ff`. Softer greys and the divider lines are derived automatically from your
@@ -196,8 +196,7 @@ background to use your terminal's own background.
 ## GitHub guide for beginners
 
 Open the panel with `github` or **Ctrl+Alt+G**. The **GitHub** mark at the top right of the header shows a green dot
-when you are connected. (Optional: switch on *Settings → Input & Keys → Tap the GitHub badge* to open the panel by
-tapping the mark. While that is on, Termux sends taps to OpenMux, so tapping no longer opens the keyboard.)
+when you are connected.
 
 ### Connect your account (once)
 
@@ -307,7 +306,7 @@ Open a new Termux session afterwards to see the normal screen.
 ## Build from source
 
 ```sh
-git clone https://github.com/FI-Official/Openmux.git
+git clone https://github.com/YOUR_USERNAME/openmux.git
 cd openmux
 go mod tidy
 go build -trimpath -ldflags "-s -w" -o openmux ./cmd/openmux
